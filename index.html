@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sevgi Mesajı Avı — Fatma'ya</title>
+  <style>
+    :root{
+      --accent:#ff4d88;
+      --accent-light:#ff9fb6;
+      --muted:#555;
+      --glass: rgba(255,255,255,0.65);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Poppins", system-ui, sans-serif;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      padding:20px;
+      background:url('b.jpeg') no-repeat center center/cover;
+    }
+    .app{
+      width:100%; max-width:1080px; height:calc(100vh - 40px);
+      background:rgba(255,255,255,0.6);
+      border-radius:22px;
+      box-shadow:0 15px 45px rgba(0,0,0,0.15);
+      display:flex; flex-direction:column;
+      padding:24px;
+      position:relative;
+      backdrop-filter: blur(10px);
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    h1{
+      margin:0;
+      font-size:1.5rem;
+      font-weight:700;
+      color:#a3003c;
+    }
+    p.lead{
+      margin:0;
+      color:var(--muted);
+      font-size:1rem;
+    }
+    #restart{
+      background:var(--accent);
+      border:none;
+      color:white;
+      padding:8px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      transition:background 0.3s;
+    }
+    #restart:hover{ background:#e63e78; }
+
+    .play-area{
+      flex:1; position:relative; margin-top:18px;
+      border-radius:16px;
+      overflow:hidden;
+      background:rgba(255,255,255,0.35);
+      border:1px solid rgba(255,255,255,0.55);
+      box-shadow: inset 0 8px 24px rgba(0,0,0,0.05);
+    }
+
+    /* Bubble styles */
+    .bubble{
+      position:absolute; display:flex; align-items:center; justify-content:center;
+      cursor:pointer; user-select:none; border-radius:50%;
+      padding:6px; color:white; font-weight:600;
+      box-shadow:0 8px 20px rgba(0,0,0,0.15);
+      transform-origin:center;
+      transition:transform 350ms cubic-bezier(.2,.9,.2,1), opacity 350ms ease;
+      will-change:transform,opacity;
+    }
+    .bubble small{display:block; font-weight:600; font-size:0.9rem;}
+
+    /* Popup */
+    .phrase-pop{
+      position:absolute;
+      pointer-events:none;
+      background:var(--glass);
+      color:#4a2a3a;
+      padding:12px 16px;
+      border-radius:14px;
+      backdrop-filter: blur(6px);
+      box-shadow:0 8px 22px rgba(0,0,0,0.15);
+      font-size:1rem;
+      max-width:240px;
+      transform:translate(-50%, -130%);
+      opacity:0;
+      transition:opacity 240ms ease, transform 280ms cubic-bezier(.2,.9,.2,1);
+      z-index:40;
+    }
+    .phrase-pop.show{opacity:1}
+
+    /* Big special box */
+    .bigbox{
+      position:absolute;
+      right:20px; top:20px;
+      width:280px; min-height:130px;
+      background:linear-gradient(180deg,#fff,#ffe5f0);
+      border-radius:18px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center;
+      padding:18px;
+      box-shadow:0 14px 45px rgba(122,21,56,0.15);
+      z-index:50;
+      transition:transform 700ms cubic-bezier(.2,.9,.2,1), opacity 400ms ease;
+      transform:scale(0.85) translateY(-10px); opacity:0;
+    }
+    .bigbox.visible{transform:scale(1) translateY(0); opacity:1}
+    .bigbox h2{margin:0; color:#a3003c; font-size:1.3rem}
+    .bigbox p{margin:8px 0 0 0; color:var(--muted); font-size:1rem}
+    .bigbox .open-btn{
+      margin-top:12px;
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:9px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:600;
+      transition:background 0.3s;
+    }
+    .bigbox .open-btn:hover{ background:#e63e78; }
+
+    /* Hearts floating */
+    .hearts{position:absolute; inset:0; pointer-events:none; z-index:5}
+    .heart{position:absolute; opacity:0.1; font-size:22px; transform:translateY(0)}
+
+    /* Footer */
+    footer{
+      display:flex; align-items:center; justify-content:space-between; padding-top:14px;
+    }
+    .counter{color:var(--muted); font-size:1rem}
+
+    @media (max-width:640px){
+      .bigbox{right:12px; top:auto; bottom:12px; left:12px; width:auto}
+      h1{font-size:1.2rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Sevgi Mesajı Avı">
+    <header>
+      <div>
+        <h1>Fatma Hanımmm 💌</h1>
+        <p class="lead">Baloncuklara tıkla aşkım</p>
+      </div>
+      <div>
+        <button id="restart" aria-label="Yeniden başlat">Yeniden Başlat</button>
+      </div>
+    </header>
+
+    <div class="play-area" id="play">
+      <div class="hearts" id="hearts"></div>
+      <div class="phrase-pop" id="phrasePop" role="status" aria-live="polite"></div>
+      <div class="bigbox" id="bigBox" aria-hidden="true">
+        <h2>Özel Mesaj Hazır 🎁</h2>
+        <p>Hepsini bulduğunda açmak için butona bas.</p>
+        <button class="open-btn" id="openBig">AÇ</button>
+      </div>
+    </div>
+
+    <footer>
+      <div class="counter" id="counter">Bulunan: 0 / 12</div>
+      <div style="color:var(--muted);font-size:0.9rem">❤️ Hazırlandığı: <strong>Fatma</strong></div>
+    </footer>
+  </div>
+
+  <script>
+    const PHRASES = [
+      "Aşık olacak gibisin, gözlerinde atıyor kalbin.",
+      "Sen bahçenin en güzel goncası",
+      "Şiirse marifetim, yalan yok, sensin kalemim.",
+      "Anladım, her şey sensin.",
+      "Hayatımın en güzel detayı sensin.",
+      "Sen yanımdayken zaman daha yumuşak geçiyor.",
+      "Seni seviyorum",
+      "Küçücüğüm, her şeyim.",
+      "Kalbim sana doğru kırmızı bir yol çizdi.",
+      "Sen ki benim en güzel zaafım.",
+      "Kurşun adres sormaz ki yaktın beni en derinden",
+      "Sonsuza kadar demek kısa kalır sana.",
+      "Aşığım sanaa"
+    ];
+
+    const play = document.getElementById('play');
+    const phrasePop = document.getElementById('phrasePop');
+    const counterEl = document.getElementById('counter');
+    const bigBox = document.getElementById('bigBox');
+    const openBig = document.getElementById('openBig');
+    const restart = document.getElementById('restart');
+
+    let total = PHRASES.length;
+    let found = 0;
+
+    function createBubbles(){
+      play.querySelectorAll('.bubble').forEach(b=>b.remove());
+      const rect = play.getBoundingClientRect();
+      const margin = 40;
+      const min = 50; const max = 120;
+      const positions = [];
+
+      for(let i=0;i<total;i++){
+        const size = Math.floor(Math.random()*(max-min))+min;
+        let x,y, tries=0;
+        do{
+          x = Math.random()*(rect.width - size - margin) + margin/2;
+          y = Math.random()*(rect.height - size - margin) + margin/2 + 30;
+          tries++;
+        }while(overlaps(x,y,size,positions) && tries<60);
+        positions.push({x,y,size});
+
+        const b = document.createElement('button');
+        b.className='bubble';
+        b.style.width = size+'px';
+        b.style.height = size+'px';
+        b.style.left = x+'px';
+        b.style.top = y+'px';
+        b.style.background = `radial-gradient(circle at 30% 20%, rgba(255,255,255,0.25), rgba(255,255,255,0.06)), linear-gradient(180deg, ${randomAccent()}, ${randomAccent()})`;
+        b.setAttribute('aria-label', 'Sevgi baloncuğu');
+        b.dataset.phrase = PHRASES[i];
+        b.innerHTML = `<small>💌</small>`;
+        b.onclick = onBubbleClick;
+        play.appendChild(b);
+
+        b.animate([
+          {transform:'translateY(0px) translateX(0px)'},
+          {transform:`translateY(${randomRange(-10,10)}px) translateX(${randomRange(-8,8)}px)`},
+          {transform:'translateY(0px) translateX(0px)'}
+        ], {duration: 3500 + Math.random()*3000, iterations: Infinity, easing:'ease-in-out'});
+      }
+    }
+
+    function overlaps(x,y,size,positions){
+      for(const p of positions){
+        const dx = (p.x + p.size/2) - (x + size/2);
+        const dy = (p.y + p.size/2) - (y + size/2);
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist < (p.size/2 + size/2 + 8)) return true;
+      }
+      return false;
+    }
+
+    function randomAccent(){
+      const colors = ['#ff9fb6','#ff4d88','#ffb3c7','#ffdfd9','#ff8aa3','#ff7ab0'];
+      return colors[Math.floor(Math.random()*colors.length)];
+    }
+    function randomRange(a,b){return a + Math.random()*(b-a)}
+
+    function onBubbleClick(e){
+      const b = e.currentTarget;
+      const phrase = b.dataset.phrase || 'Seni seviyorum.';
+      showPhraseAt(b, phrase);
+      b.style.transform = 'scale(0.2)';
+      b.style.opacity = '0';
+      b.disabled = true;
+      setTimeout(()=>{ b.remove(); }, 380);
+
+      found++;
+      counterEl.textContent = `Bulunan: ${found} / ${total}`;
+
+      if(found >= total){
+        bigBox.classList.add('visible');
+        bigBox.setAttribute('aria-hidden','false');
+        triggerConfetti();
+      }
+    }
+
+    function showPhraseAt(el, phrase){
+      const r = play.getBoundingClientRect();
+      const eRect = el.getBoundingClientRect();
+      phrasePop.textContent = phrase;
+      phrasePop.style.left = (eRect.left + eRect.width/2 - r.left) + 'px';
+      phrasePop.style.top = (eRect.top - r.top) + 'px';
+      phrasePop.classList.add('show');
+      setTimeout(()=>{ phrasePop.classList.remove('show'); }, 4000);
+    }
+
+    openBig.addEventListener('click', ()=>{
+      revealSpecialMessage();
+    });
+
+    function revealSpecialMessage(){
+      bigBox.innerHTML = `<h2>Fatma'ya Özel</h2><p style="margin-top:8px;font-weight:600">Fatma, eğer seni kızdırıyorsam sevdiğimdendir aşkım 💖 Sen hayatımın en güzel gerçeğisin. Bunu bil ki elimden geldiği sürece seni asla bırakmayacağım. Seni çok seviyorum! 🌹</p>`;
+      bigBox.animate([
+        {transform:'scale(1)'},
+        {transform:'scale(1.05)'},
+        {transform:'scale(1)'}
+      ], {duration:900, iterations:3});
+      triggerConfetti(120);
+    }
+
+    restart.addEventListener('click', ()=>{
+      found=0; counterEl.textContent = `Bulunan: 0 / ${total}`;
+      bigBox.classList.remove('visible'); bigBox.setAttribute('aria-hidden','true');
+      createBubbles();
+    });
+
+    function spawnHearts(){
+      const container = document.getElementById('hearts');
+      for(let i=0;i<14;i++){
+        const h = document.createElement('div');
+        h.className='heart';
+        h.style.left = Math.random()*100 + '%';
+        h.style.top = Math.random()*100 + '%';
+        h.style.opacity = (0.06 + Math.random()*0.18).toString();
+        h.style.fontSize = (18 + Math.random()*40) + 'px';
+        h.textContent = '❤';
+        container.appendChild(h);
+        const dur = 6000 + Math.random()*8000;
+        h.animate([
+          {transform:'translateY(0px) rotate(0deg)'},
+          {transform:`translateY(${randomRange(-20,20)}px) rotate(${randomRange(-30,30)}deg)`},
+          {transform:'translateY(0px) rotate(0deg)'}
+        ], {duration:dur, iterations:Infinity, easing:'ease-in-out'});
+      }
+    }
+
+    function triggerConfetti(count=60){
+      const c = document.createElement('canvas');
+      c.style.position='absolute'; c.style.inset=0; c.style.zIndex=9999; c.style.pointerEvents='none';
+      play.appendChild(c);
+      c.width = play.clientWidth; c.height = play.clientHeight;
+      const ctx = c.getContext('2d');
+      const pieces = [];
+      const colors = ['#ff4d88','#ffd6e0','#ffe07a','#ffb3c7','#8bd3ff'];
+      for(let i=0;i<count;i++){
+        pieces.push({x:Math.random()*c.width, y:Math.random()*c.height-20, w:6+Math.random()*8, h:4+Math.random()*6, vx:randomRange(-1.5,1.5), vy:randomRange(1,4), color:colors[Math.floor(Math.random()*colors.length)], rot:Math.random()*360, vr:randomRange(-5,5)});
+      }
+      let t=0;
+      function frame(){
+        t++; ctx.clearRect(0,0,c.width,c.height);
+        for(const p of pieces){
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          ctx.restore();
+        }
+        if(t<160) requestAnimationFrame(frame); else { c.remove(); }
+      }
+      frame();
+    }
+
+    function init(){
+      spawnHearts();
+      createBubbles();
+      counterEl.textContent = `Bulunan: 0 / ${total}`;
+      window.addEventListener('resize', ()=>{ setTimeout(()=>{ createBubbles(); }, 260); });
+    }
+
+    init();
+  </script>
+</body>
+</html>
